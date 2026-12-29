@@ -1,58 +1,77 @@
 # RpiFlasher
 
-A small Python program that flashes a Raspberry Pi GPIO LED as a boot/running
-indicator. The LED pattern, pin, and polarity are set in `config.ini`.
+A small Python program that flashes a Raspberry Pi LED as a boot/running
+indicator. By default it uses the Pi's built-in green activity LED, so no wiring
+is needed. The LED and pattern are set in `config.ini`.
 
 ## Hardware and software
 
-- Raspberry Pi with Raspberry Pi OS (or another Linux distribution supported by
-  `gpiozero`)
-- An LED and suitable current-limiting resistor wired to a GPIO pin and ground
-- Python 3.9 or newer and Raspberry Pi OS GPIO packages
+- A Raspberry Pi running Raspberry Pi OS. The program exits with an error on
+  other hardware.
+- Python 3.9 or newer, run directly as `/usr/bin/python3`. There is no virtual
+  environment and nothing is installed with pip.
 
-This project uses **BCM GPIO numbering**. The default pin is BCM 17 (physical
-header pin 11). Do not connect an LED directly without a current-limiting
-resistor.
+## Choosing the LED
 
-Install the system Python and GPIO packages on Raspberry Pi OS:
+`pin = auto`, the default, flashes the built-in activity LED. The Linux kernel
+knows how that LED is connected on each model, so the same setting works on all
+of them. While RpiFlasher runs, the LED does not show SD card activity; that
+returns when the program stops.
+
+To use an external LED, wire it with a suitable current-limiting resistor between
+a GPIO pin and ground, and set `pin` to its **BCM GPIO number** (0-27). For
+example, `pin = 17` is physical header pin 11. Never connect an LED without a
+resistor. An external LED also needs the GPIO packages:
 
 ```sh
 sudo apt update
-sudo apt install python3 python3-gpiozero python3-lgpio
+sudo apt install python3-gpiozero python3-lgpio
 ```
 
-RpiFlasher runs directly with `/usr/bin/python3`; it does not create a virtual
-environment or install packages with pip. It requires Python 3.9 or newer.
+For an external LED with active-low wiring, set `active_high = false`. It
+defaults to `true`, and has no effect on the built-in LED.
 
 ## Configure and install
 
 Clone this repository on the Pi, edit `config.ini` if needed, then run:
 
 ```sh
-chmod +x install.sh uninstall.sh
-./install.sh
+sudo ./install.sh
 ```
 
-The installer puts the program and configuration in
-`~/.local/share/rpiflasher`, and enables the `rpiflasher.service` systemd
-**user** unit. It preserves an existing installed config file; edit that file
-and restart the unit to apply changes:
+The installer enables and starts `rpiflasher.service`, a systemd **system**
+service, so the LED starts flashing during boot without anyone logging in. It
+installs:
+
+| Path | Contents |
+| --- | --- |
+| `/usr/local/lib/rpiflasher/rpi_flasher.py` | Program |
+| `/etc/rpiflasher/config.ini` | Configuration |
+| `/etc/systemd/system/rpiflasher.service` | Service unit |
+
+The service runs as an unprivileged temporary user in the `gpio` group, not as
+root.
+
+To change the settings after installing, edit the installed configuration and
+restart the service:
 
 ```sh
-nano ~/.local/share/rpiflasher/config.ini
-systemctl --user restart rpiflasher.service
-systemctl --user status rpiflasher.service
+sudo nano /etc/rpiflasher/config.ini
+sudo systemctl restart rpiflasher.service
 ```
 
-A user service normally starts when that user logs in. To have it start at boot
-before login, enable systemd lingering for the account:
+To upgrade, pull the latest code and run `sudo ./install.sh` again. It keeps the
+installed configuration and restarts the service with the new code.
+
+If the LED does not flash, check the service and its log:
 
 ```sh
-sudo loginctl enable-linger "$USER"
+systemctl status rpiflasher.service
+journalctl -u rpiflasher.service
 ```
 
-The service needs permission to access GPIO. Use the GPIO group supplied by
-your OS if required, then log out and back in so the group membership applies.
+The service does not retry after a problem such as a configuration error. Fix it,
+then restart the service.
 
 ## Flash pattern
 
@@ -64,29 +83,30 @@ repeats. For example:
 pattern = 0.2, 0.8, 0.2, 0.8, 0.2, 4.0
 ```
 
-This gives two quick flashes, a third quick flash, then a longer pause.
-Patterns must have an even number of positive durations. `active_high = false`
-can be used for active-low wiring.
+This gives three quick flashes, then a longer pause. Patterns must have an even
+number of durations, each greater than zero and at most 3600 seconds.
 
 ## Run manually
 
-With the system GPIO packages installed, run:
+Stop the service if it is running, since only one program should control the LED at
+a time, then start the program:
 
 ```sh
-python3 rpi_flasher.py --config config.ini
+sudo systemctl stop rpiflasher.service
+sudo python3 rpi_flasher.py --config config.ini
 ```
 
-Press Ctrl+C to stop; the LED is turned off during shutdown.
+Controlling the built-in LED needs `sudo`. Press Ctrl+C to stop; the LED is turned
+off during shutdown.
 
 ## Uninstall
 
-Run the included script as the same user who installed the service:
-
 ```sh
-./uninstall.sh
+sudo ./uninstall.sh
 ```
 
-It disables the user unit and removes the installed application directory.
+This removes the service and program but keeps `/etc/rpiflasher`. To delete the
+configuration too, run `sudo ./uninstall.sh --purge`.
 
 ## Development tests
 

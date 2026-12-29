@@ -1,13 +1,22 @@
 [Unit]
 Description=Raspberry Pi LED boot indicator
-After=default.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/.local/share/rpiflasher
-ExecStart=/usr/bin/python3 %h/.local/share/rpiflasher/rpi_flasher.py --config %h/.local/share/rpiflasher/config.ini
+ExecStart=/usr/bin/python3 /usr/local/lib/rpiflasher/rpi_flasher.py --config /etc/rpiflasher/config.ini
+# As root (+), let the gpio group control the built-in LED.
+ExecStartPre=+/bin/sh -c 'for led in ACT led0; do cd /sys/class/leds/$$led 2>/dev/null || continue; chgrp gpio brightness trigger && chmod g+w brightness trigger; done; exit 0'
+# Run as an unprivileged temporary user that can access GPIO.
+DynamicUser=yes
+SupplementaryGroups=gpio
+# lgpio creates notification files in its working directory.
+RuntimeDirectory=rpiflasher
+WorkingDirectory=/run/rpiflasher
 Restart=on-failure
 RestartSec=2
+# Exit status 2 is a problem that retrying cannot fix, such as a bad
+# configuration.
+RestartPreventExitStatus=2
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
