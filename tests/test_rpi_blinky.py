@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
-from rpi_flasher import (
+from rpi_blinky import (
     BoardLed,
     Settings,
     SetupError,
@@ -140,7 +140,7 @@ class BoardLedTests(unittest.TestCase):
 
 class CreateLedTests(unittest.TestCase):
     def test_passes_polarity_to_built_in_led(self) -> None:
-        with patch("rpi_flasher.BoardLed") as board_led:
+        with patch("rpi_blinky.BoardLed") as board_led:
             create_led(None, False)
         board_led.assert_called_once_with(False)
 

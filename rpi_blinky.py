@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable, Optional, Sequence, Tuple
 
 if sys.version_info < (3, 7):
-    raise SystemExit("RpiFlasher requires Python 3.7 or newer.")
+    raise SystemExit("RPiBlinky requires Python 3.7 or newer.")
 
 MAX_PIN = 27  # Highest BCM GPIO on the Raspberry Pi header.
 MAX_DURATION = 3600.0  # Seconds.
