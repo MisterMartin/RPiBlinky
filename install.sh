@@ -7,6 +7,16 @@ CONFIG_DIR=/etc/rpiflasher
 SERVICE_FILE=/etc/systemd/system/rpiflasher.service
 PYTHON=/usr/bin/python3
 
+REPLACE_CONFIG=false
+case "${1:-}" in
+    "") ;;
+    --replace-config) REPLACE_CONFIG=true ;;
+    *)
+        echo "Usage: sudo ./install.sh [--replace-config]" >&2
+        exit 2
+        ;;
+esac
+
 if [ "$(id -u)" -ne 0 ]; then
     echo "Run this script as root: sudo ./install.sh" >&2
     exit 1
@@ -50,8 +60,17 @@ fi
 
 install -d -m 755 "$APP_DIR" "$CONFIG_DIR"
 install -m 644 "$SCRIPT_DIR/rpi_flasher.py" "$APP_DIR/rpi_flasher.py"
+CONFIG_KEPT=false
 if [ ! -f "$CONFIG_DIR/config.ini" ]; then
     install -m 644 "$SCRIPT_DIR/config.ini" "$CONFIG_DIR/config.ini"
+elif ! cmp -s "$SCRIPT_DIR/config.ini" "$CONFIG_DIR/config.ini"; then
+    if [ "$REPLACE_CONFIG" = true ]; then
+        cp -p "$CONFIG_DIR/config.ini" "$CONFIG_DIR/config.ini.bak"
+        install -m 644 "$SCRIPT_DIR/config.ini" "$CONFIG_DIR/config.ini"
+        echo "Replaced $CONFIG_DIR/config.ini. The old one is saved as config.ini.bak."
+    else
+        CONFIG_KEPT=true
+    fi
 fi
 install -m 644 "$SCRIPT_DIR/rpiflasher.service" "$SERVICE_FILE"
 
@@ -59,6 +78,12 @@ systemctl daemon-reload
 systemctl enable rpiflasher.service
 # Restart rather than start, so that an upgrade loads the new code.
 systemctl restart rpiflasher.service
+
+if [ "$CONFIG_KEPT" = true ]; then
+    echo "Note: kept your existing $CONFIG_DIR/config.ini, which differs from"
+    echo "$SCRIPT_DIR/config.ini. To use that one instead, run:"
+    echo "  sudo ./install.sh --replace-config"
+fi
 
 # systemd reports a successful start before the program has read its settings.
 sleep 3

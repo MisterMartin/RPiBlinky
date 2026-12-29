@@ -60,8 +60,17 @@ sudo nano /etc/rpiflasher/config.ini
 sudo systemctl restart rpiflasher.service
 ```
 
-To upgrade, pull the latest code and run `sudo ./install.sh` again. It keeps the
-installed configuration and restarts the service with the new code.
+To upgrade, pull the latest code and run `sudo ./install.sh` again. It
+restarts the service with the new code and keeps the installed configuration,
+telling you if that differs from the repository's `config.ini`.
+
+The service never reads the repository's `config.ini`. To replace the installed
+configuration with it, run the following, which saves the old one as
+`/etc/rpiflasher/config.ini.bak`:
+
+```sh
+sudo ./install.sh --replace-config
+```
 
 If the LED does not flash, check the service and its log:
 
