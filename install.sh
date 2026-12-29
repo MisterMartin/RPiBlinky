@@ -26,11 +26,11 @@ if ! grep -aq '^Raspberry Pi' /proc/device-tree/model 2>/dev/null; then
     exit 1
 fi
 if [ ! -x "$PYTHON" ]; then
-    echo "$PYTHON is required. Install Python 3.9 or newer and try again." >&2
+    echo "$PYTHON is required. Install Python 3.7 or newer and try again." >&2
     exit 1
 fi
-if ! "$PYTHON" -c 'import sys; raise SystemExit(sys.version_info < (3, 9))'; then
-    echo "Python 3.9 or newer is required." >&2
+if ! "$PYTHON" -c 'import sys; raise SystemExit(sys.version_info < (3, 7))'; then
+    echo "Python 3.7 or newer is required." >&2
     exit 1
 fi
 if ! "$PYTHON" -c 'import gpiozero, lgpio' >/dev/null 2>&1; then

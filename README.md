@@ -6,7 +6,7 @@ wiring, starts at boot, and can flash an external LED instead.
 
 ## Quick start
 
-You need a Raspberry Pi running Raspberry Pi OS with Python 3.9 or newer. On the
+You need a Raspberry Pi running Raspberry Pi OS with Python 3.7 or newer. On the
 Pi:
 
 ```sh
@@ -138,7 +138,7 @@ sudo python3 rpi_flasher.py --config config.ini
 Press Ctrl+C to stop, then start the service again with
 `sudo systemctl start rpiflasher.service`.
 
-The tests run on any computer with Python 3.9 or newer:
+The tests run on any computer with Python 3.7 or newer:
 
 ```sh
 python3 -m unittest discover -s tests

@@ -162,8 +162,8 @@ class RunTests(unittest.TestCase):
         led.on.assert_called_once_with()
         led.off.assert_called()
         led.close.assert_called_once_with()
-        self.assertEqual(stop_event.wait.call_args_list[0].args, (0.1,))
-        self.assertEqual(stop_event.wait.call_args_list[1].args, (0.2,))
+        self.assertEqual(stop_event.wait.call_args_list[0][0], (0.1,))
+        self.assertEqual(stop_event.wait.call_args_list[1][0], (0.2,))
 
     def test_repeats_pattern(self) -> None:
         led = Mock()
