@@ -1,0 +1,13 @@
+[Unit]
+Description=Raspberry Pi LED boot indicator
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/rpiflasher
+ExecStart=/usr/bin/python3 %h/.local/share/rpiflasher/rpi_flasher.py --config %h/.local/share/rpiflasher/config.ini
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
