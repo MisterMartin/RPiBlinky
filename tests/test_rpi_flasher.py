@@ -116,7 +116,7 @@ class BoardLedTests(unittest.TestCase):
         for name in ("led0", "ACT"):  # ACT is preferred once both exist.
             with self.subTest(name=name):
                 files = self.add_led(name)
-                led = BoardLed(self.leds_dir)
+                led = BoardLed(leds_dir=self.leds_dir)
                 self.assertEqual((files / "trigger").read_text(), "none")
                 led.on()
                 self.assertEqual((files / "brightness").read_text(), "255")
@@ -125,12 +125,25 @@ class BoardLedTests(unittest.TestCase):
                 led.close()
                 self.assertEqual((files / "trigger").read_text(), "mmc0")
 
+    def test_active_low_inverts_brightness(self) -> None:
+        files = self.add_led("ACT")
+        led = BoardLed(False, self.leds_dir)
+        led.on()
+        self.assertEqual((files / "brightness").read_text(), "0")
+        led.off()
+        self.assertEqual((files / "brightness").read_text(), "255")
+
     def test_reports_missing_led(self) -> None:
         with self.assertRaisesRegex(OSError, "No built-in activity LED"):
-            BoardLed(self.leds_dir)
+            BoardLed(leds_dir=self.leds_dir)
 
 
 class CreateLedTests(unittest.TestCase):
+    def test_passes_polarity_to_built_in_led(self) -> None:
+        with patch("rpi_flasher.BoardLed") as board_led:
+            create_led(None, False)
+        board_led.assert_called_once_with(False)
+
     def test_reports_missing_gpio_packages(self) -> None:
         with patch.dict("sys.modules", {"gpiozero": None}):
             with self.assertRaisesRegex(SetupError, "python3-gpiozero"):

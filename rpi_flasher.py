@@ -80,10 +80,11 @@ def detect_model(model_file: Path = MODEL_FILE) -> str:
 class BoardLed:
     """The built-in activity LED, controlled through the kernel's LED interface.
 
-    The kernel knows which GPIO each model uses, and its polarity.
+    The kernel knows which GPIO each model uses. It should also know the polarity,
+    but active_high=False corrects an LED that is lit when it should be off.
     """
 
-    def __init__(self, leds_dir: Path = LEDS_DIR) -> None:
+    def __init__(self, active_high: bool = True, leds_dir: Path = LEDS_DIR) -> None:
         for name in BOARD_LED_NAMES:
             if (leds_dir / name).is_dir():
                 self._dir = leds_dir / name
@@ -91,7 +92,8 @@ class BoardLed:
         else:
             raise OSError(f"No built-in activity LED found in {leds_dir}")
 
-        self._max_brightness = (self._dir / "max_brightness").read_text().strip()
+        maximum = (self._dir / "max_brightness").read_text().strip()
+        self._on, self._off = (maximum, "0") if active_high else ("0", maximum)
         # The active trigger is shown in brackets, such as "none [mmc0] timer".
         active = re.search(r"\[(.+?)\]", (self._dir / "trigger").read_text())
         self._original_trigger = active.group(1) if active else "none"
@@ -101,10 +103,10 @@ class BoardLed:
         (self._dir / name).write_text(value)
 
     def on(self) -> None:
-        self._write("brightness", self._max_brightness)
+        self._write("brightness", self._on)
 
     def off(self) -> None:
-        self._write("brightness", "0")
+        self._write("brightness", self._off)
 
     def close(self) -> None:
         """Give the LED back to its original use, normally SD card activity."""
@@ -113,7 +115,7 @@ class BoardLed:
 
 def create_led(pin: Optional[int], active_high: bool):
     if pin is None:
-        return BoardLed()
+        return BoardLed(active_high)
 
     try:
         from gpiozero import LED

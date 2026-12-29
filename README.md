@@ -28,8 +28,8 @@ sudo apt update
 sudo apt install python3-gpiozero python3-lgpio
 ```
 
-For an external LED with active-low wiring, set `active_high = false`. It
-defaults to `true`, and has no effect on the built-in LED.
+If the LED is inverted, lit when it should be off, set `active_high = false`. This
+works for both the built-in LED and an external one. It defaults to `true`.
 
 ## Configure and install
 
